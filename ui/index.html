@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AlgoCompare Studio — Plagiarism Detection &amp; Algorithm Analysis</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="12" width="4" height="10" rx="1.5" fill="#38bdf8"/>
+            <rect x="10" y="6" width="4" height="16" rx="1.5" fill="#a78bfa"/>
+            <rect x="18" y="2" width="4" height="20" rx="1.5" fill="#34d399"/>
+          </svg>
+        </div>
+        <div>
+          <h1>AlgoCompare Studio</h1>
+          <p class="brand-sub">Plagiarism Detection &amp; DAA Algorithm Comparison (C++17 Engine)</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="engineStatus" class="status-pill">
+          <span class="dot"></span>
+          <span id="engineStatusText">Checking C++ Engine...</span>
+        </span>
+        <button id="themeToggleBtn" class="btn btn-ghost" title="Toggle Dark/Light Theme">
+          <span id="themeIcon">☀️</span>
+          <span id="themeLabel">Light</span>
+        </button>
+        <button id="exportJsonBtn" class="btn btn-ghost" title="Download full benchmark results as JSON" disabled>
+          ⬇ Export JSON
+        </button>
+      </div>
+    </header>
+
+    <!-- Document Input Studio -->
+    <section class="panel input-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Document Workspace</h2>
+          <p class="muted">Compare two documents across KMP, Rabin-Karp, and LCS (Dynamic Programming)</p>
+        </div>
+        <div class="preset-bar" role="group" aria-label="Preset test scenarios">
+          <span class="preset-label">Presets:</span>
+          <button class="chip chip-active" data-preset="sample">Sample Assignments</button>
+          <button class="chip" data-preset="verbatim">Verbatim Copy</button>
+          <button class="chip" data-preset="paraphrase">Reordered / Paraphrased</button>
+          <button class="chip" data-preset="distinct">Completely Distinct</button>
+        </div>
+      </div>
+
+      <div class="docs-grid">
+        <div class="doc-box">
+          <div class="doc-box-header">
+            <div class="doc-title-row">
+              <span class="doc-badge doc-badge-1">DOC 1</span>
+              <span class="doc-name" id="doc1Name">assignment1.txt</span>
+            </div>
+            <div class="doc-tools">
+              <label class="btn btn-xs btn-ghost file-upload-btn">
+                Upload .txt
+                <input type="file" id="fileInput1" accept=".txt,text/plain" hidden />
+              </label>
+              <span class="doc-meta" id="doc1Stats">0 chars · 0 words · 0 sentences</span>
+            </div>
+          </div>
+          <textarea id="doc1Input" rows="6" spellcheck="false" placeholder="Paste or upload Document 1 text here..."></textarea>
+        </div>
+
+        <div class="swap-col">
+          <button id="swapDocsBtn" class="btn btn-icon" title="Swap Document 1 and Document 2">⇄</button>
+        </div>
+
+        <div class="doc-box">
+          <div class="doc-box-header">
+            <div class="doc-title-row">
+              <span class="doc-badge doc-badge-2">DOC 2</span>
+              <span class="doc-name" id="doc2Name">assignment2.txt</span>
+            </div>
+            <div class="doc-tools">
+              <label class="btn btn-xs btn-ghost file-upload-btn">
+                Upload .txt
+                <input type="file" id="fileInput2" accept=".txt,text/plain" hidden />
+              </label>
+              <span class="doc-meta" id="doc2Stats">0 chars · 0 words · 0 sentences</span>
+            </div>
+          </div>
+          <textarea id="doc2Input" rows="6" spellcheck="false" placeholder="Paste or upload Document 2 text here..."></textarea>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <div class="algo-legend-inline">
+          <span class="legend-item"><i class="swatch swatch-kmp"></i> KMP · O(n + m)</span>
+          <span class="legend-item"><i class="swatch swatch-rk"></i> Rabin-Karp · O(n + m) avg</span>
+          <span class="legend-item"><i class="swatch swatch-lcs"></i> LCS DP · O(n · m)</span>
+        </div>
+        <div class="action-buttons">
+          <button id="runCompareBtn" class="btn btn-secondary">
+            ▶ Compare Algorithms
+          </button>
+          <button id="runAllBtn" class="btn btn-primary">
+            ⚡ Run Full Comparison + Scaling Charts
+          </button>
+        </div>
+      </div>
+
+      <div id="errorBanner" class="error-banner hidden" role="alert"></div>
+    </section>
+
+    <!-- KPI Summary Cards -->
+    <section class="kpi-grid" aria-label="Algorithm comparison summary">
+      <article class="kpi-card kpi-kmp">
+        <div class="kpi-top">
+          <span class="kpi-title">KMP (Knuth-Morris-Pratt)</span>
+          <span class="badge badge-kmp">O(n + m)</span>
+        </div>
+        <div class="kpi-value" id="kmpSimVal">--%</div>
+        <div class="kpi-sub">Exact sentence substring matching</div>
+        <div class="kpi-metrics">
+          <div><span>Matches</span><strong id="kmpMatchVal">--</strong></div>
+          <div><span>Avg Time</span><strong id="kmpTimeVal">--</strong></div>
+          <div><span>Chars Checked</span><strong id="kmpCharsVal">--</strong></div>
+        </div>
+      </article>
+
+      <article class="kpi-card kpi-rk">
+        <div class="kpi-top">
+          <span class="kpi-title">Rabin-Karp</span>
+          <span class="badge badge-rk">O(n + m) avg</span>
+        </div>
+        <div class="kpi-value" id="rkSimVal">--%</div>
+        <div class="kpi-sub">Polynomial rolling hash matching</div>
+        <div class="kpi-metrics">
+          <div><span>Matches</span><strong id="rkMatchVal">--</strong></div>
+          <div><span>Avg Time</span><strong id="rkTimeVal">--</strong></div>
+          <div><span>Chars Checked</span><strong id="rkCharsVal">--</strong></div>
+        </div>
+      </article>
+
+      <article class="kpi-card kpi-lcs">
+        <div class="kpi-top">
+          <span class="kpi-title">LCS (Dynamic Programming)</span>
+          <span class="badge badge-lcs">O(n · m)</span>
+        </div>
+        <div class="kpi-value" id="lcsSimVal">--%</div>
+        <div class="kpi-sub">Word-order subsequence similarity</div>
+        <div class="kpi-metrics">
+          <div><span>LCS Words</span><strong id="lcsLenVal">--</strong></div>
+          <div><span>Avg Time</span><strong id="lcsTimeVal">--</strong></div>
+          <div><span>Phrases (≥3w)</span><strong id="lcsPhrasesVal">--</strong></div>
+        </div>
+      </article>
+
+      <article class="kpi-card kpi-insight">
+        <div class="kpi-top">
+          <span class="kpi-title">Analytical Verdict</span>
+          <span class="badge badge-neutral" id="verdictBadge">Ready</span>
+        </div>
+        <p class="insight-text" id="insightText">
+          Run an analysis to compare detection accuracy, runtime performance, and asymptotic scaling across all three algorithms.
+        </p>
+        <div class="insight-footer" id="insightFooter">
+          Fastest runtime: <strong id="fastestAlgoVal">--</strong>
+        </div>
+      </article>
+    </section>
+
+    <!-- Main Dashboard Tabs -->
+    <nav class="tabs-bar" role="tablist">
+      <button class="tab-btn tab-active" data-tab="comparison" role="tab" aria-selected="true">
+        📊 Algorithm Comparison Charts
+      </button>
+      <button class="tab-btn" data-tab="benchmarks" role="tab" aria-selected="false">
+        📈 Complexity &amp; Scaling Charts (Unit I &amp; III)
+      </button>
+      <button class="tab-btn" data-tab="explorer" role="tab" aria-selected="false">
+        🔍 Document Diff &amp; Matched Phrases
+      </button>
+      <button class="tab-btn" data-tab="theory" role="tab" aria-selected="false">
+        📚 DAA Complexity Matrix
+      </button>
+    </nav>
+
+    <!-- TAB 1: Algorithm Comparison Charts -->
+    <section id="tab-comparison" class="tab-panel active">
+      <div class="charts-grid-2">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <h3>Similarity Score Comparison (%)</h3>
+              <p class="muted">Exact sentence overlap (KMP, Rabin-Karp) vs word-order LCS</p>
+            </div>
+            <span class="chart-tag">Higher = more overlap</span>
+          </div>
+          <div id="chartSimilarity" class="chart-canvas-wrap"></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <h3>Execution Time Comparison (ms)</h3>
+              <p class="muted">Measured by C++ <code>high_resolution_clock</code></p>
+            </div>
+            <div class="mini-toggle" role="group" aria-label="Timing mode">
+              <button class="mini-btn active" data-timing="avg">Averaged (200×/20×)</button>
+              <button class="mini-btn" data-timing="single">Single Run</button>
+            </div>
+          </div>
+          <div id="chartTiming" class="chart-canvas-wrap"></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <h3>Characters Compared (Search Workload)</h3>
+              <p class="muted">Total character inspections / text size processed per run</p>
+            </div>
+            <span class="chart-tag">Lower = less work</span>
+          </div>
+          <div id="chartWorkload" class="chart-canvas-wrap"></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <h3>Multi-Dimensional Algorithm Profile</h3>
+              <p class="muted">Combines live measured metrics + asymptotic guarantees</p>
+            </div>
+            <span class="chart-tag">5-Axis Radar</span>
+          </div>
+          <div id="chartRadar" class="chart-canvas-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Complexity & Scaling Benchmarks -->
+    <section id="tab-benchmarks" class="tab-panel">
+      <div id="benchmarksNotice" class="info-banner hidden">
+        Click <strong>Run Full Comparison + Scaling Charts</strong> above (or click here) to run the Unit-I and Unit-III C++ benchmarks.
+        <button id="runBenchOnlyBtn" class="btn btn-xs btn-primary">Run Benchmarks Now</button>
+      </div>
+
+      <!-- Unit I Section -->
+      <div class="panel bench-section">
+        <div class="panel-header">
+          <div>
+            <h3>Unit-I: Empirical Time Growth When Input Doubles (1× → 16×)</h3>
+            <p class="muted">Linear <code>O(n + m)</code> algorithms (~2× per doubling) vs Quadratic <code>O(n · m)</code> DP (~4× per doubling)</p>
+          </div>
+          <div class="header-controls">
+            <div class="growth-pills" id="unit1GrowthPills">
+              <span class="growth-pill gp-kmp">KMP: --×</span>
+              <span class="growth-pill gp-rk">Rabin-Karp: --×</span>
+              <span class="growth-pill gp-lcs">LCS: --×</span>
+            </div>
+            <div class="mini-toggle" role="group" aria-label="Unit 1 Scale">
+              <button class="mini-btn active" data-u1scale="log">Log10 Scale</button>
+              <button class="mini-btn" data-u1scale="linear">Linear (ms)</button>
+            </div>
+          </div>
+        </div>
+        <div class="bench-split">
+          <div id="chartUnit1" class="chart-canvas-wrap chart-tall"></div>
+          <div class="table-wrap">
+            <table class="data-table" id="unit1Table">
+              <thead>
+                <tr>
+                  <th>Scale</th>
+                  <th>Chars</th>
+                  <th>Words</th>
+                  <th>KMP (ms)</th>
+                  <th>Rabin-Karp (ms)</th>
+                  <th>LCS DP (ms)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td colspan="6" class="empty-cell">No benchmark data yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Unit III Section -->
+      <div class="panel bench-section">
+        <div class="panel-header">
+          <div>
+            <h3>Unit-III: LCS by Plain Recursion vs Memoization vs Bottom-Up DP</h3>
+            <p class="muted">Comparing subproblems/calls and runtime on the first 6, 8, 10, 12, and 14 words</p>
+          </div>
+          <div class="header-controls">
+            <span id="unit3VerifyBadge" class="badge badge-neutral">Waiting</span>
+            <div class="mini-toggle" role="group" aria-label="Unit 3 Scale">
+              <button class="mini-btn active" data-u3scale="log">Log10 Scale</button>
+              <button class="mini-btn" data-u3scale="linear">Linear</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="charts-grid-2">
+          <div class="chart-card inner-card">
+            <div class="chart-header">
+              <h4>Calls / Subproblems / DP Cells</h4>
+              <span class="chart-tag">Exponential vs O(n·m)</span>
+            </div>
+            <div id="chartUnit3Calls" class="chart-canvas-wrap"></div>
+          </div>
+
+          <div class="chart-card inner-card">
+            <div class="chart-header">
+              <h4>Execution Time (ms)</h4>
+              <span class="chart-tag">Lower = faster</span>
+            </div>
+            <div id="chartUnit3Time" class="chart-canvas-wrap"></div>
+          </div>
+        </div>
+
+        <div class="table-wrap" style="margin-top: 16px;">
+          <table class="data-table" id="unit3Table">
+            <thead>
+              <tr>
+                <th>Words (n, m)</th>
+                <th>LCS Len</th>
+                <th>Recursion Calls</th>
+                <th>Recursion (ms)</th>
+                <th>Memo Subproblems</th>
+                <th>Memo (ms)</th>
+                <th>DP Cells</th>
+                <th>DP (ms)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="8" class="empty-cell">No benchmark data yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Document Diff & Phrase Explorer -->
+    <section id="tab-explorer" class="tab-panel">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h3>Side-by-Side Document Highlight Explorer</h3>
+            <p class="muted">Inspect exact sentence matches (KMP / Rabin-Karp) and word-order LCS alignments</p>
+          </div>
+          <div class="mini-toggle" role="group" aria-label="Highlight mode">
+            <button class="mini-btn active" data-hl="exact">Exact Sentences (KMP / RK)</button>
+            <button class="mini-btn" data-hl="lcs">LCS Matched Words</button>
+          </div>
+        </div>
+
+        <div class="diff-grid">
+          <div class="diff-pane">
+            <div class="diff-pane-title">Document 1 <span class="muted" id="hlLegend1"></span></div>
+            <div class="diff-content" id="diffDoc1">Run comparison to inspect highlights.</div>
+          </div>
+          <div class="diff-pane">
+            <div class="diff-pane-title">Document 2 <span class="muted" id="hlLegend2"></span></div>
+            <div class="diff-content" id="diffDoc2">Run comparison to inspect highlights.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="phrases-grid">
+        <div class="panel">
+          <h3>KMP Matched Phrases <span class="badge badge-kmp" id="kmpPhraseCount">0</span></h3>
+          <ul class="phrase-list" id="kmpPhraseList"><li class="muted">No data yet.</li></ul>
+        </div>
+        <div class="panel">
+          <h3>Rabin-Karp Matched Phrases <span class="badge badge-rk" id="rkPhraseCount">0</span></h3>
+          <ul class="phrase-list" id="rkPhraseList"><li class="muted">No data yet.</li></ul>
+        </div>
+        <div class="panel">
+          <h3>LCS Contiguous Phrases (≥3 words) <span class="badge badge-lcs" id="lcsPhraseCount">0</span></h3>
+          <ul class="phrase-list" id="lcsPhraseList"><li class="muted">No data yet.</li></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: DAA Theory & Tradeoffs -->
+    <section id="tab-theory" class="tab-panel">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h3>Design &amp; Analysis of Algorithms — Comparison Matrix</h3>
+            <p class="muted">Theoretical properties implemented in <code>kmp.cpp</code>, <code>rabin_karp.cpp</code>, and <code>lcs.cpp</code></p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table theory-table">
+            <thead>
+              <tr>
+                <th>Algorithm</th>
+                <th>Paradigm</th>
+                <th>Best / Avg Time</th>
+                <th>Worst-Case Time</th>
+                <th>Auxiliary Space</th>
+                <th>Granularity</th>
+                <th>Reordering Tolerance</th>
+                <th>Key Tradeoff</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong class="text-kmp">KMP</strong></td>
+                <td>Prefix-Function Automaton (LPS)</td>
+                <td><code>O(n + m)</code></td>
+                <td><code>O(n + m)</code></td>
+                <td><code>O(m)</code></td>
+                <td>Exact Sentence</td>
+                <td>None (exact substring)</td>
+                <td>Zero text backtracking; deterministic linear guarantee even on pathological inputs.</td>
+              </tr>
+              <tr>
+                <td><strong class="text-rk">Rabin-Karp</strong></td>
+                <td>Polynomial Rolling Hash (mod 10⁹+7)</td>
+                <td><code>O(n + m)</code></td>
+                <td><code>O(n · m)</code></td>
+                <td><code>O(1)</code></td>
+                <td>Exact Sentence</td>
+                <td>None (exact substring)</td>
+                <td>O(1) hash slide; excels at multi-pattern search, though modulo ops add constant overhead on single patterns.</td>
+              </tr>
+              <tr>
+                <td><strong class="text-lcs">LCS (DP)</strong></td>
+                <td>2D Bottom-Up Dynamic Programming</td>
+                <td><code>O(n · m)</code></td>
+                <td><code>O(n · m)</code></td>
+                <td><code>O(n · m)</code></td>
+                <td>Word Sequence</td>
+                <td>High (handles insertions &amp; edits)</td>
+                <td>Detects paraphrased/reordered copying that exact matchers miss, at quadratic time &amp; table space cost.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="limitation-callout">
+          <strong>Important DAA Scope Note:</strong> All three algorithms detect <em>syntactic</em> similarity (exact phrases and shared word order).
+          Pure synonym substitution using completely different vocabulary requires semantic embeddings (NLP), whereas classic string &amp; DP algorithms provide exact, explainable, deterministic matching.
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Floating Tooltip for SVG Charts -->
+  <div id="chartTooltip" class="chart-tooltip hidden" role="tooltip"></div>
+
+  <!-- Loading Overlay -->
+  <div id="loadingOverlay" class="loading-overlay hidden">
+    <div class="spinner-card">
+      <div class="spinner"></div>
+      <p id="loadingText">Running C++ plagiarism engine...</p>
+    </div>
+  </div>
+
+  <script src="charts.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
